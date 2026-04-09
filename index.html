@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SARMIENTO V7: ONLINE TV</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        body { margin: 0; background: #0a0a0a; color: white; font-family: Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        .video-container { width: 100%; max-width: 800px; background: #000; position: relative; border: 2px solid #00f2ff; border-radius: 10px; box-shadow: 0 0 20px rgba(0, 242, 255, 0.5); }
+        video { width: 100%; border-radius: 8px; }
+        .controls { margin-top: 20px; display: flex; gap: 15px; align-items: center; }
+        button { background: #00f2ff; border: none; padding: 10px 20px; font-weight: bold; cursor: pointer; border-radius: 5px; transition: 0.3s; }
+        button:hover { background: #008cba; transform: scale(1.1); }
+        #chName { font-size: 1.2rem; color: #00f2ff; text-transform: uppercase; margin-bottom: 10px; text-shadow: 2px 2px 5px #000; }
+        .loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="chName">Initializing Sarmiento TV...</div>
+
+    <div class="video-container">
+        <video id="video" controls></video>
+        <div id="loader" class="loading">Loading...</div>
+    </div>
+
+    <div class="controls">
+        <button onclick="prevChannel()">PREV</button>
+        <button onclick="nextChannel()">NEXT</button>
+    </div>
+
+    <script>
+        const m3uUrl = 'https://raw.githubusercontent.com/Harleythetech/IPHTV/refs/heads/main/ph.m3u';
+        let channels = [];
+        let currentIndex = 0;
+        const video = document.getElementById('video');
+        const chNameDisp = document.getElementById('chName');
+
+        // 1. Kuhanin ang listahan sa GitHub
+        fetch(m3uUrl)
+            .then(res => res.text())
+            .then(data => {
+                const lines = data.split('\n');
+                for (let i = 0; i < lines.length; i++) {
+                    if (lines[i].includes('#EXTINF')) {
+                        const name = lines[i].split(',')[1].trim();
+                        const link = lines[i + 1].trim();
+                        channels.push({ name, link });
+                    }
+                }
+                playChannel(0);
+            });
+
+        // 2. Function para sa Pag-play
+        function playChannel(index) {
+            if (channels.length === 0) return;
+            currentIndex = index;
+            const ch = channels[currentIndex];
+            chNameDisp.innerText = "CH " + (currentIndex + 1) + ": " + ch.name;
+
+            if (Hls.isSupported()) {
+                const hls = new Hls();
+                hls.loadSource(ch.link);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = ch.link;
+                video.addEventListener('loadedmetadata', () => video.play());
+            }
+        }
+
+        // 3. Next/Prev Controls
+        function nextChannel() {
+            currentIndex = (currentIndex + 1) % channels.length;
+            playChannel(currentIndex);
+        }
+
+        function prevChannel() {
+            currentIndex = (currentIndex - 1 + channels.length) % channels.length;
+            playChannel(currentIndex);
+        }
+    </script>
+</body>
+  </html>
+
