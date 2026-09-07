@@ -3,84 +3,571 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SARMIENTO V7: ONLINE TV</title>
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <title>LAN Multiplayer Long Distance | Gaming Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { margin: 0; background: #0a0a0a; color: white; font-family: Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
-        .video-container { width: 100%; max-width: 800px; background: #000; position: relative; border: 2px solid #00f2ff; border-radius: 10px; box-shadow: 0 0 20px rgba(0, 242, 255, 0.5); }
-        video { width: 100%; border-radius: 8px; }
-        .controls { margin-top: 20px; display: flex; gap: 15px; align-items: center; }
-        button { background: #00f2ff; border: none; padding: 10px 20px; font-weight: bold; cursor: pointer; border-radius: 5px; transition: 0.3s; }
-        button:hover { background: #008cba; transform: scale(1.1); }
-        #chName { font-size: 1.2rem; color: #00f2ff; text-transform: uppercase; margin-bottom: 10px; text-shadow: 2px 2px 5px #000; }
-        .loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; }
+        :root {
+            --bg-deep: #05050a;
+            --bg-surface: #0a0b14;
+            --card-bg: rgba(13, 15, 28, 0.85);
+            --border-neon: rgba(0, 243, 255, 0.3);
+            --border-neon-hover: rgba(0, 243, 255, 0.8);
+            --neon-cyan: #00f3ff;
+            --neon-purple: #b000ff;
+            --neon-green: #00ff66;
+            --neon-pink: #ff0055;
+            --text-main: #f0f3fc;
+            --text-muted: #8b9bb4;
+            --glow-cyan: 0 0 20px rgba(0, 243, 255, 0.35);
+            --glow-purple: 0 0 25px rgba(176, 0, 255, 0.4);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Rajdhani', sans-serif; }
+        
+        body { 
+            background-color: var(--bg-deep); 
+            color: var(--text-main); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(176, 0, 255, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 243, 255, 0.1) 0%, transparent 40%),
+                linear-gradient(rgba(0,0,0,0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,0,0,0.5) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+        }
+
+        .view {
+            width: 100%;
+            max-width: 440px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 10;
+        }
+
+        .hidden {
+            display: none !important;
+            opacity: 0;
+            transform: scale(0.94);
+        }
+
+        /* Gaming Loading View */
+        #loadingView {
+            gap: 28px;
+            text-align: center;
+        }
+
+        .cyber-loader {
+            position: relative;
+            width: 90px;
+            height: 90px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .cyber-ring-outer {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px dashed rgba(0, 243, 255, 0.3);
+            border-top: 2px solid var(--neon-cyan);
+            border-bottom: 2px solid var(--neon-purple);
+            border-radius: 50%;
+            animation: spin-clockwise 2s linear infinite;
+            box-shadow: var(--glow-cyan);
+        }
+
+        .cyber-ring-inner {
+            position: absolute;
+            width: 60%;
+            height: 60%;
+            border: 2px solid rgba(176, 0, 255, 0.2);
+            border-left: 2px solid var(--neon-purple);
+            border-radius: 50%;
+            animation: spin-counter 1.2s linear infinite;
+        }
+
+        .cyber-core {
+            width: 16px;
+            height: 16px;
+            background-color: var(--neon-green);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--neon-green);
+            animation: pulse-core 1s ease-in-out infinite alternate;
+        }
+
+        @keyframes spin-clockwise { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes spin-counter { 0% { transform: rotate(360deg); } 100% { transform: rotate(0deg); } }
+        @keyframes pulse-core { 0% { transform: scale(0.8); opacity: 0.6; } 100% { transform: scale(1.3); opacity: 1; } }
+
+        .loading-content {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .loading-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.25em;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+        }
+
+        .loading-dev {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+
+        .loading-dev span {
+            color: var(--neon-purple);
+            font-weight: 700;
+            text-shadow: 0 0 8px rgba(176, 0, 255, 0.4);
+        }
+
+        /* Cyberpunk Card Container */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-neon);
+            border-radius: 16px;
+            padding: 36px 28px;
+            width: 100%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), var(--glow-cyan);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 3px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+        }
+
+        .app-header {
+            text-align: center;
+            margin-bottom: 2px;
+        }
+
+        .app-header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.35rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            margin-bottom: 6px;
+            color: #fff;
+            text-transform: uppercase;
+            text-shadow: 0 0 12px rgba(255,255,255,0.4);
+        }
+
+        .app-header p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        /* Sci-Fi Gaming Buttons */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px 20px;
+            border-radius: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            border: none;
+            transition: all 0.25s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:active { transform: scale(0.97); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.2), rgba(0, 243, 255, 0.05));
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+
+        .btn-primary:hover {
+            background: var(--neon-cyan);
+            color: var(--bg-deep);
+            box-shadow: 0 0 25px var(--neon-cyan);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, rgba(176, 0, 255, 0.2), rgba(176, 0, 255, 0.05));
+            border: 1px solid var(--neon-purple);
+            color: #d88aff;
+            box-shadow: 0 0 15px rgba(176, 0, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: var(--neon-purple);
+            color: #fff;
+            box-shadow: 0 0 25px var(--neon-purple);
+            transform: translateY(-2px);
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: var(--text-muted);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            margin: 2px 0;
+            text-transform: uppercase;
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px dashed rgba(139, 155, 180, 0.3);
+        }
+
+        .divider::before { margin-right: 1.2em; }
+        .divider::after { margin-left: 1.2em; }
+
+        /* Dashboard Panels */
+        .panel {
+            background: var(--card-bg);
+            border: 1px solid var(--border-neon);
+            border-radius: 16px;
+            padding: 28px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), var(--glow-cyan);
+            backdrop-filter: blur(20px);
+            position: relative;
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 3px;
+            background: var(--neon-cyan);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        input[type="text"] {
+            background-color: var(--bg-deep);
+            border: 1px solid var(--border-neon);
+            border-radius: 10px;
+            padding: 14px 16px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            font-family: 'Orbitron', monospace;
+            text-align: center;
+            letter-spacing: 0.1em;
+            transition: all 0.2s;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8), 0 0 15px rgba(0, 243, 255, 0.4);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 14px 16px;
+            background-color: var(--bg-deep);
+            border-radius: 10px;
+            border: 1px solid rgba(139, 155, 180, 0.2);
+            font-family: 'Rajdhani', sans-serif;
+            letter-spacing: 0.05em;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--text-muted);
+        }
+
+        .dot.active { background-color: var(--neon-green); box-shadow: 0 0 12px var(--neon-green); }
+        .dot.connecting { background-color: var(--neon-cyan); animation: pulse-dot-status 1s infinite; }
+
+        @keyframes pulse-dot-status {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .logs {
+            background-color: var(--bg-deep);
+            border: 1px solid rgba(139, 155, 180, 0.2);
+            border-radius: 10px;
+            padding: 14px;
+            height: 130px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: var(--neon-cyan);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        .btn-back {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            align-self: flex-start;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: color 0.2s;
+            margin-bottom: -4px;
+            letter-spacing: 0.1em;
+        }
+
+        .btn-back:hover { color: var(--neon-cyan); text-shadow: 0 0 8px rgba(0, 243, 255, 0.5); }
     </style>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 </head>
 <body>
 
-    <div id="chName">Initializing Sarmiento TV...</div>
-
-    <div class="video-container">
-        <video id="video" controls></video>
-        <div id="loader" class="loading">Loading...</div>
+    <!-- Loading View -->
+    <div id="loadingView" class="view">
+        <div class="cyber-loader">
+            <div class="cyber-ring-outer"></div>
+            <div class="cyber-ring-inner"></div>
+            <div class="cyber-core"></div>
+        </div>
+        <div class="loading-content">
+            <div class="loading-title">Lan multiplayer long distance</div>
+            <div class="loading-dev">Developed by <span>Nico Sarmiento</span></div>
+        </div>
     </div>
 
-    <div class="controls">
-        <button onclick="prevChannel()">PREV</button>
-        <button onclick="nextChannel()">NEXT</button>
+    <!-- Mode Selection View -->
+    <div id="selectView" class="view hidden">
+        <div class="card">
+            <div class="app-header">
+                <h1>Game Network</h1>
+                <p>Select operating protocol</p>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="initHostMode()">Host Session</button>
+                <div class="divider">or</div>
+                <button class="btn btn-secondary" onclick="initClientMode()">Join Session</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Host Dashboard View -->
+    <div id="hostView" class="view hidden">
+        <div class="panel">
+            <button class="btn-back" onclick="resetToSelection()">← Back</button>
+            <div class="form-group">
+                <label>Host Session ID</label>
+                <input type="text" id="hostIdDisplay" readonly value="Initializing..." />
+            </div>
+            <div class="status-indicator">
+                <div class="dot connecting" id="hostDot"></div>
+                <span id="hostStatusText">Awaiting inbound connections...</span>
+            </div>
+            <div class="form-group">
+                <label>Terminal Log</label>
+                <div class="logs" id="hostLogs"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client Dashboard View -->
+    <div id="clientView" class="view hidden">
+        <div class="panel">
+            <button class="btn-back" onclick="resetToSelection()">← Back</button>
+            <div class="form-group">
+                <label>Target Host ID</label>
+                <input type="text" id="targetIdInput" placeholder="Enter Host ID" />
+            </div>
+            <button class="btn btn-primary" onclick="connectToHost()">Establish Connection</button>
+            <div class="status-indicator">
+                <div class="dot" id="clientDot"></div>
+                <span id="clientStatusText">Disconnected</span>
+            </div>
+            <div class="form-group">
+                <label>Terminal Log</label>
+                <div class="logs" id="clientLogs"></div>
+            </div>
+        </div>
     </div>
 
     <script>
-        const m3uUrl = 'https://raw.githubusercontent.com/Harleythetech/IPHTV/refs/heads/main/ph.m3u';
-        let channels = [];
-        let currentIndex = 0;
-        const video = document.getElementById('video');
-        const chNameDisp = document.getElementById('chName');
+        let peer = null;
+        let activeConnections = [];
+        let hostConnection = null;
 
-        // 1. Kuhanin ang listahan sa GitHub
-        fetch(m3uUrl)
-            .then(res => res.text())
-            .then(data => {
-                const lines = data.split('\n');
-                for (let i = 0; i < lines.length; i++) {
-                    if (lines[i].includes('#EXTINF')) {
-                        const name = lines[i].split(',')[1].trim();
-                        const link = lines[i + 1].trim();
-                        channels.push({ name, link });
-                    }
-                }
-                playChannel(0);
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                document.getElementById('loadingView').classList.add('hidden');
+                document.getElementById('selectView').classList.remove('hidden');
+            }, 2800);
+        });
+
+        function resetToSelection() {
+            if (peer) {
+                peer.destroy();
+                peer = null;
+            }
+            activeConnections = [];
+            hostConnection = null;
+            
+            document.getElementById('hostView').classList.add('hidden');
+            document.getElementById('clientView').classList.add('hidden');
+            document.getElementById('selectView').classList.remove('hidden');
+        }
+
+        function initHostMode() {
+            document.getElementById('selectView').classList.add('hidden');
+            document.getElementById('hostView').classList.remove('hidden');
+            
+            peer = new Peer();
+            
+            peer.on('open', (id) => {
+                document.getElementById('hostIdDisplay').value = id;
+                appendLog('hostLogs', `[SYS] Session initialized: ${id}`);
             });
 
-        // 2. Function para sa Pag-play
-        function playChannel(index) {
-            if (channels.length === 0) return;
-            currentIndex = index;
-            const ch = channels[currentIndex];
-            chNameDisp.innerText = "CH " + (currentIndex + 1) + ": " + ch.name;
+            peer.on('connection', (conn) => {
+                activeConnections.push(conn);
+                document.getElementById('hostDot').className = 'dot active';
+                document.getElementById('hostStatusText').textContent = `Connected peers: ${activeConnections.length}`;
+                appendLog('hostLogs', `[NET] Peer connected: ${conn.peer.substring(0, 6)}...`);
 
-            if (Hls.isSupported()) {
-                const hls = new Hls();
-                hls.loadSource(ch.link);
-                hls.attachMedia(video);
-                hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
-            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                video.src = ch.link;
-                video.addEventListener('loadedmetadata', () => video.play());
-            }
+                conn.on('data', (data) => {
+                    appendLog('hostLogs', `[DATA] Packet received from ${conn.peer.substring(0, 6)}`);
+                    activeConnections.forEach(client => {
+                        if (client !== conn && client.open) client.send(data);
+                    });
+                });
+
+                conn.on('close', () => {
+                    activeConnections = activeConnections.filter(c => c !== conn);
+                    document.getElementById('hostStatusText').textContent = `Connected peers: ${activeConnections.length}`;
+                    if (activeConnections.length === 0) {
+                        document.getElementById('hostDot').className = 'dot connecting';
+                    }
+                    appendLog('hostLogs', `[NET] Peer disconnected`);
+                });
+            });
+
+            peer.on('error', (err) => {
+                appendLog('hostLogs', `[ERR] ${err.type}`);
+            });
         }
 
-        // 3. Next/Prev Controls
-        function nextChannel() {
-            currentIndex = (currentIndex + 1) % channels.length;
-            playChannel(currentIndex);
+        function initClientMode() {
+            document.getElementById('selectView').classList.add('hidden');
+            document.getElementById('clientView').classList.remove('hidden');
+            
+            peer = new Peer();
+            
+            peer.on('open', () => {
+                appendLog('clientLogs', '[SYS] Network interface online');
+            });
+
+            peer.on('error', (err) => {
+                appendLog('clientLogs', `[ERR] ${err.type}`);
+            });
         }
 
-        function prevChannel() {
-            currentIndex = (currentIndex - 1 + channels.length) % channels.length;
-            playChannel(currentIndex);
+        function connectToHost() {
+            const targetId = document.getElementById('targetIdInput').value.trim();
+            if (!targetId) return;
+
+            document.getElementById('clientDot').className = 'dot connecting';
+            document.getElementById('clientStatusText').textContent = 'Establishing tunnel...';
+            appendLog('clientLogs', `[NET] Handshake initiated with ${targetId}...`);
+
+            hostConnection = peer.connect(targetId);
+
+            hostConnection.on('open', () => {
+                document.getElementById('clientDot').className = 'dot active';
+                document.getElementById('clientStatusText').textContent = 'Tunnel active';
+                appendLog('clientLogs', '[SYS] Secure P2P bridge established');
+            });
+
+            hostConnection.on('data', (data) => {
+                appendLog('clientLogs', '[DATA] Packet received from host');
+            });
+
+            hostConnection.on('close', () => {
+                document.getElementById('clientDot').className = 'dot';
+                document.getElementById('clientStatusText').textContent = 'Connection terminated';
+                appendLog('clientLogs', '[NET] Tunnel closed');
+            });
+        }
+
+        function appendLog(elementId, message) {
+            const container = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.textContent = `[${timestamp}] ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
         }
     </script>
 </body>
-  </html>
-
+</html>
